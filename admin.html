@@ -1,0 +1,1570 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>中医药体质检测管理系统</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif;
+            background-color: #f5f7fa;
+            color: #2c3e50;
+            min-height: 100vh;
+        }
+
+        /* ============ 登录页面 ============ */
+        .login-wrapper {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+        }
+        .login-card {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 48px 40px;
+            width: 100%;
+            max-width: 420px;
+        }
+        .login-logo { text-align: center; margin-bottom: 32px; }
+        .login-logo-icon { font-size: 64px; margin-bottom: 12px; }
+        .login-card h1 { font-size: 24px; color: #2c3e50; text-align: center; margin-bottom: 8px; }
+        .login-card .subtitle { text-align: center; color: #7f8c8d; font-size: 14px; margin-bottom: 32px; }
+
+        .form-group { margin-bottom: 20px; }
+        .form-group label { display: block; margin-bottom: 8px; font-size: 14px; font-weight: 500; color: #34495e; }
+        .form-group input {
+            width: 100%;
+            padding: 14px 16px;
+            border: 2px solid #e1e8ed;
+            border-radius: 8px;
+            font-size: 15px;
+            transition: all 0.2s;
+        }
+        .form-group input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        .btn-primary {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.35);
+        }
+        .login-hint {
+            margin-top: 20px;
+            text-align: center;
+            color: #95a5a6;
+            font-size: 13px;
+            padding: 12px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+
+        /* ============ 主布局 ============ */
+        .admin-layout { display: none; min-height: 100vh; }
+        .admin-layout.active { display: flex; }
+
+        /* 侧边栏 */
+        .sidebar {
+            width: 240px;
+            background: #1e293b;
+            color: white;
+            display: flex;
+            flex-direction: column;
+            position: fixed;
+            height: 100vh;
+            z-index: 100;
+        }
+        .sidebar-header {
+            padding: 24px 20px;
+            border-bottom: 1px solid #334155;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .sidebar-logo { font-size: 28px; }
+        .sidebar-title { font-size: 16px; font-weight: 700; color: #f1f5f9; }
+        .sidebar-nav { flex: 1; padding: 16px 12px; overflow-y: auto; }
+        .nav-section { margin-bottom: 20px; }
+        .nav-section-title {
+            padding: 8px 12px;
+            font-size: 11px;
+            text-transform: uppercase;
+            color: #64748b;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+            color: #cbd5e1;
+            text-decoration: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.15s;
+            margin-bottom: 2px;
+        }
+        .nav-item:hover { background: #334155; color: white; }
+        .nav-item.active { background: #3b82f6; color: white; }
+        .nav-icon { font-size: 18px; width: 20px; text-align: center; }
+        .sidebar-footer {
+            padding: 20px;
+            border-top: 1px solid #334155;
+            font-size: 12px;
+            color: #64748b;
+            text-align: center;
+        }
+
+        /* 主内容区 */
+        .main-content {
+            flex: 1;
+            margin-left: 240px;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+        .topbar {
+            background: white;
+            padding: 16px 32px;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 50;
+        }
+        .topbar-left h2 { font-size: 20px; font-weight: 700; color: #1e293b; }
+        .topbar-right { display: flex; align-items: center; gap: 20px; }
+        .admin-info { display: flex; align-items: center; gap: 10px; }
+        .admin-avatar {
+            width: 36px;
+            height: 36px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+            font-size: 14px;
+        }
+        .admin-name { font-size: 14px; font-weight: 500; color: #334155; }
+        .btn-logout {
+            padding: 8px 16px;
+            background: #ef4444;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 13px;
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+        .btn-logout:hover { background: #dc2626; }
+        .btn-back {
+            padding: 8px 14px;
+            background: #f1f5f9;
+            color: #475569;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            font-size: 13px;
+            cursor: pointer;
+            margin-right: 12px;
+            transition: all 0.15s;
+            display: inline-flex;
+            align-items: center;
+        }
+        .btn-back:hover {
+            background: #e2e8f0;
+            color: #1e293b;
+        }
+
+        .content-area { flex: 1; padding: 32px; }
+        .page { display: none; animation: fadeIn 0.3s ease; }
+        .page.active { display: block; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ============ 仪表盘 ============ */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 20px;
+            margin-bottom: 32px;
+        }
+        .stat-card {
+            background: white;
+            padding: 24px;
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+            position: relative;
+            overflow: hidden;
+        }
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+            background: #3b82f6;
+        }
+        .stat-card.green::before { background: #10b981; }
+        .stat-card.orange::before { background: #f59e0b; }
+        .stat-card.red::before { background: #ef4444; }
+        .stat-card.purple::before { background: #8b5cf6; }
+        .stat-label { font-size: 13px; color: #64748b; margin-bottom: 8px; font-weight: 500; }
+        .stat-value { font-size: 36px; font-weight: 700; color: #1e293b; margin-bottom: 4px; }
+        .stat-icon {
+            position: absolute;
+            right: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 48px;
+            opacity: 0.1;
+        }
+
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 20px;
+            margin-bottom: 32px;
+        }
+        .chart-card {
+            background: white;
+            padding: 24px;
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+        }
+        .chart-title { font-size: 16px; font-weight: 600; color: #1e293b; margin-bottom: 20px; }
+        .chart-container { position: relative; height: 300px; }
+
+        .table-section {
+            background: white;
+            padding: 24px;
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+            margin-top: 20px;
+        }
+
+        /* ============ 表格通用 ============ */
+        .toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+        .toolbar-left, .toolbar-right { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+
+        .search-input {
+            padding: 10px 16px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 14px;
+            min-width: 240px;
+            transition: all 0.15s;
+        }
+        .search-input:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+        .filter-select {
+            padding: 10px 14px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 14px;
+            background: white;
+            cursor: pointer;
+        }
+
+        .btn {
+            padding: 10px 18px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.15s;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-weight: 500;
+        }
+        .btn-success { background: #10b981; color: white; }
+        .btn-success:hover { background: #059669; }
+        .btn-secondary { background: #e2e8f0; color: #475569; }
+        .btn-secondary:hover { background: #cbd5e1; }
+        .btn-danger { background: #ef4444; color: white; }
+        .btn-danger:hover { background: #dc2626; }
+        .btn-sm { padding: 6px 12px; font-size: 12px; }
+        .btn-info { background: #3b82f6; color: white; }
+        .btn-info:hover { background: #2563eb; }
+
+        table { width: 100%; border-collapse: collapse; font-size: 14px; }
+        thead th {
+            background: #f8fafc;
+            padding: 14px 12px;
+            text-align: left;
+            font-weight: 600;
+            color: #475569;
+            font-size: 13px;
+            border-bottom: 2px solid #e2e8f0;
+            white-space: nowrap;
+        }
+        tbody td {
+            padding: 14px 12px;
+            border-bottom: 1px solid #f1f5f9;
+            color: #334155;
+        }
+        tbody tr:hover { background: #f8fafc; }
+        tbody tr:last-child td { border-bottom: none; }
+
+        .tag { display: inline-block; padding: 4px 10px; border-radius: 12px; font-size: 12px; font-weight: 500; }
+        .tag-green { background: #dcfce7; color: #166534; }
+        .tag-blue { background: #dbeafe; color: #1e40af; }
+        .tag-yellow { background: #fef3c7; color: #92400e; }
+        .tag-purple { background: #ede9fe; color: #6b21a8; }
+        .tag-gray { background: #f1f5f9; color: #475569; }
+        .tag-red { background: #fee2e2; color: #991b1b; }
+
+        .empty-state { text-align: center; padding: 60px 20px; color: #94a3b8; }
+        .empty-state-icon { font-size: 64px; margin-bottom: 16px; }
+
+        .pagination {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 0 0;
+            margin-top: 20px;
+            border-top: 1px solid #e2e8f0;
+        }
+        .pagination-info { font-size: 13px; color: #64748b; }
+        .pagination-controls { display: flex; gap: 6px; }
+        .page-btn {
+            padding: 6px 12px;
+            border: 1px solid #e2e8f0;
+            background: white;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            color: #475569;
+            transition: all 0.15s;
+        }
+        .page-btn:hover:not(:disabled) { background: #f8fafc; border-color: #3b82f6; }
+        .page-btn.active { background: #3b82f6; color: white; border-color: #3b82f6; }
+        .page-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        /* ============ 模态框 ============ */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.6);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            animation: fadeIn 0.2s ease;
+        }
+        .modal-overlay.active { display: flex; }
+        .modal {
+            background: white;
+            border-radius: 16px;
+            max-width: 900px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.25);
+        }
+        .modal-header {
+            padding: 24px 28px;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            background: white;
+        }
+        .modal-title { font-size: 18px; font-weight: 700; color: #1e293b; }
+        .modal-close {
+            width: 32px;
+            height: 32px;
+            border: none;
+            background: #f1f5f9;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 18px;
+            color: #64748b;
+            transition: all 0.15s;
+        }
+        .modal-close:hover { background: #e2e8f0; color: #1e293b; }
+        .modal-body { padding: 28px; }
+        .modal-footer {
+            padding: 20px 28px;
+            border-top: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            position: sticky;
+            bottom: 0;
+            background: white;
+        }
+
+        /* 详情网格 */
+        .detail-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            margin-bottom: 28px;
+        }
+        .detail-item { background: #f8fafc; padding: 14px 16px; border-radius: 8px; }
+        .detail-label { font-size: 12px; color: #64748b; margin-bottom: 4px; }
+        .detail-value { font-size: 15px; font-weight: 600; color: #1e293b; }
+
+        .section-title {
+            font-size: 15px;
+            font-weight: 700;
+            color: #1e293b;
+            margin-bottom: 16px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid #e2e8f0;
+        }
+
+        .scores-display {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+        .score-card {
+            background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+            padding: 16px 12px;
+            border-radius: 10px;
+            text-align: center;
+            border-left: 4px solid #3b82f6;
+        }
+        .score-card.gold { border-left-color: #f59e0b; }
+        .score-card.green { border-left-color: #10b981; }
+        .score-card.red { border-left-color: #ef4444; }
+        .score-card.purple { border-left-color: #8b5cf6; }
+        .score-name { font-size: 13px; color: #64748b; margin-bottom: 6px; font-weight: 500; }
+        .score-num { font-size: 24px; font-weight: 700; color: #1e293b; }
+
+        /* 修改密码 */
+        .form-row { margin-bottom: 20px; }
+        .form-row label { display: block; margin-bottom: 8px; font-size: 14px; font-weight: 500; color: #334155; }
+        .form-row input {
+            width: 100%;
+            padding: 12px 14px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+        .form-row input:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+
+        /* Toast 通知 */
+        .toast-container {
+            position: fixed;
+            top: 24px;
+            right: 24px;
+            z-index: 2000;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .toast {
+            padding: 14px 20px;
+            border-radius: 8px;
+            color: white;
+            font-size: 14px;
+            font-weight: 500;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+            min-width: 280px;
+            animation: slideIn 0.3s ease;
+        }
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        .toast.success { background: #10b981; }
+        .toast.error { background: #ef4444; }
+        .toast.info { background: #3b82f6; }
+        .toast.warning { background: #f59e0b; }
+
+        /* Loading spinner */
+        .loading-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 60px;
+        }
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid #e2e8f0;
+            border-top-color: #3b82f6;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* 响应式 */
+        @media (max-width: 968px) {
+            .sidebar { transform: translateX(-100%); transition: transform 0.3s; }
+            .sidebar.mobile-open { transform: translateX(0); }
+            .main-content { margin-left: 0; }
+            .content-area { padding: 20px; }
+            .stats-grid { grid-template-columns: repeat(2, 1fr); }
+            .charts-grid { grid-template-columns: 1fr; }
+            .toolbar { flex-direction: column; align-items: stretch; }
+            .search-input { width: 100%; min-width: auto; }
+        }
+
+        /* 用户详情 */
+        .user-detail-header {
+            display: flex;
+            gap: 24px;
+            align-items: center;
+            margin-bottom: 28px;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 12px;
+            color: white;
+        }
+        .user-detail-avatar {
+            width: 80px;
+            height: 80px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 36px;
+            font-weight: 700;
+        }
+        .user-detail-name { font-size: 22px; font-weight: 700; margin-bottom: 4px; }
+        .user-detail-meta { font-size: 13px; opacity: 0.9; }
+
+        /* 徽章 */
+        .badge {
+            display: inline-block;
+            padding: 3px 8px;
+            background: #e2e8f0;
+            color: #475569;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 600;
+            margin-left: 4px;
+        }
+
+        .checkbox-wrapper { display: flex; align-items: center; gap: 8px; }
+        .checkbox-wrapper input[type="checkbox"] { width: 16px; height: 16px; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <!-- ============ 登录页面 ============ -->
+    <div id="loginPage" class="login-wrapper">
+        <div class="login-card">
+            <div class="login-logo">
+                <div class="login-logo-icon">⚕️</div>
+                <h1>中医药体质检测管理系统</h1>
+                <div class="subtitle">管理员登录</div>
+            </div>
+            <form id="loginForm">
+                <div class="form-group">
+                    <label for="username">用户名</label>
+                    <input type="text" id="username" name="username" placeholder="请输入用户名" value="admin" required>
+                </div>
+                <div class="form-group">
+                    <label for="password">密码</label>
+                    <input type="password" id="password" name="password" placeholder="请输入密码" value="admin123" required>
+                </div>
+                <button type="submit" class="btn-primary">登录</button>
+            </form>
+            <div class="login-hint">默认账号：admin / admin123</div>
+        </div>
+    </div>
+
+    <!-- ============ 主管理界面 ============ -->
+    <div id="adminLayout" class="admin-layout">
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <span class="sidebar-logo">⚕️</span>
+                <span class="sidebar-title">中医药管理</span>
+            </div>
+            <nav class="sidebar-nav">
+                <div class="nav-section">
+                    <div class="nav-section-title">概览</div>
+                    <div class="nav-item active" data-page="dashboard"><span class="nav-icon">📊</span><span>仪表盘</span></div>
+                </div>
+                <div class="nav-section">
+                    <div class="nav-section-title">数据管理</div>
+                    <div class="nav-item" data-page="records"><span class="nav-icon">📋</span><span>测评记录</span></div>
+                    <div class="nav-item" data-page="users"><span class="nav-icon">👥</span><span>用户管理</span></div>
+                    <div class="nav-item" data-page="feedbacks"><span class="nav-icon">💬</span><span>意见反馈</span></div>
+                </div>
+                <div class="nav-section">
+                    <div class="nav-section-title">系统</div>
+                    <div class="nav-item" data-page="settings"><span class="nav-icon">⚙️</span><span>个人设置</span></div>
+                </div>
+            </nav>
+            <div class="sidebar-footer">中医药小程序管理后台 v1.0</div>
+        </aside>
+
+        <div class="main-content">
+            <header class="topbar">
+                <div class="topbar-left">
+                    <button class="btn-back" id="btnBack" onclick="goBack()">← 返回</button>
+                    <h2 id="pageTitle">仪表盘</h2>
+                </div>
+                <div class="topbar-right">
+                    <div class="admin-info">
+                        <div class="admin-avatar">A</div>
+                        <span class="admin-name">管理员</span>
+                    </div>
+                    <button class="btn-logout" id="logoutBtn">退出登录</button>
+                </div>
+            </header>
+
+            <main class="content-area">
+                <!-- 仪表盘页面 -->
+                <div class="page active" id="page-dashboard">
+                    <div class="stats-grid">
+                        <div class="stat-card" onclick="navigateTo('users')" style="cursor: pointer;"><div class="stat-label">总用户数</div><div class="stat-value" id="totalUsers">0</div><div class="stat-icon">👥</div></div>
+                        <div class="stat-card green" onclick="navigateTo('records')" style="cursor: pointer;"><div class="stat-label">总测评记录</div><div class="stat-value" id="totalRecords">0</div><div class="stat-icon">📋</div></div>
+                        <div class="stat-card orange" onclick="navigateToRecordsWithFilter('normal')" style="cursor: pointer;"><div class="stat-label">普通用户记录</div><div class="stat-value" id="normalRecords">0</div><div class="stat-icon">👤</div></div>
+                        <div class="stat-card purple" onclick="navigateToRecordsWithFilter('patient')" style="cursor: pointer;"><div class="stat-label">住院患者记录</div><div class="stat-value" id="patientRecords">0</div><div class="stat-icon">🏥</div></div>
+                        <div class="stat-card red" onclick="navigateTo('feedbacks')" style="cursor: pointer;"><div class="stat-label">意见反馈</div><div class="stat-value" id="totalFeedbacks">0</div><div class="stat-icon">💬</div></div>
+                    </div>
+                    <div class="charts-grid">
+                        <div class="chart-card"><h3 class="chart-title">体质类型分布</h3><div class="chart-container"><canvas id="constitutionChart"></canvas></div></div>
+                        <div class="chart-card"><h3 class="chart-title">五态人格分布</h3><div class="chart-container"><canvas id="personalityChart"></canvas></div></div>
+                    </div>
+                    <div class="charts-grid">
+                        <div class="chart-card"><h3 class="chart-title">近7日测评趋势</h3><div class="chart-container"><canvas id="trendChart"></canvas></div></div>
+                        <div class="chart-card"><h3 class="chart-title">科室统计</h3><div class="chart-container"><canvas id="departmentChart"></canvas></div></div>
+                    </div>
+                    <div class="table-section">
+                        <h3 class="chart-title">最近测评记录</h3>
+                        <table id="recentRecordsTable">
+                            <thead>
+                                <tr><th>记录ID</th><th>用户</th><th>手机号</th><th>测评时间</th><th>主要体质/人格</th><th>用户类型</th><th>操作</th></tr>
+                            </thead>
+                            <tbody id="recentRecordsBody"><tr><td colspan="7" class="empty-state">加载中...</td></tr></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- 测评记录页面 -->
+                <div class="page" id="page-records">
+                    <div class="table-section">
+                        <div class="toolbar">
+                            <div class="toolbar-left">
+                                <input type="text" class="search-input" id="recordsSearch" placeholder="搜索手机号、姓名、科室、病区、体质...">
+                                <select class="filter-select" id="recordsUserType">
+                                    <option value="">全部用户类型</option>
+                                    <option value="normal">普通用户</option>
+                                    <option value="patient">住院患者</option>
+                                </select>
+                                <select class="filter-select" id="recordsConstitution">
+                                    <option value="">全部体质</option>
+                                    <option value="平和质">平和质</option><option value="气虚质">气虚质</option>
+                                    <option value="阳虚质">阳虚质</option><option value="阴虚质">阴虚质</option>
+                                    <option value="痰湿质">痰湿质</option><option value="湿热质">湿热质</option>
+                                    <option value="血瘀质">血瘀质</option><option value="气郁质">气郁质</option>
+                                    <option value="特禀质">特禀质</option>
+                                </select>
+                            </div>
+                            <div class="toolbar-right">
+                                <button class="btn btn-secondary" id="btnRefreshRecords">🔄 刷新</button>
+                                <button class="btn btn-danger btn-sm" id="btnBatchDelete" style="display:none;">🗑️ 批量删除 (<span id="selectedCount">0</span>)</button>
+                                <button class="btn btn-success" id="btnExportRecords">⬇️ 导出Excel</button>
+                            </div>
+                        </div>
+                        <table id="recordsTable">
+                            <thead>
+                                <tr>
+                                    <th style="width:40px;"><input type="checkbox" id="selectAllRecords"></th>
+                                    <th>ID</th><th>用户</th><th>手机号</th><th>测评时间</th><th>主要体质/人格</th>
+                                    <th>用户类型</th><th>患者姓名</th><th>科室/病区</th><th>完成率</th><th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="recordsTableBody"><tr><td colspan="12" class="empty-state">加载中...</td></tr></tbody>
+                        </table>
+                        <div class="pagination">
+                            <div class="pagination-info" id="recordsPaginationInfo">共 0 条记录</div>
+                            <div class="pagination-controls" id="recordsPagination"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 用户管理页面 -->
+                <div class="page" id="page-users">
+                    <div class="table-section">
+                        <div class="toolbar">
+                            <div class="toolbar-left"><input type="text" class="search-input" id="usersSearch" placeholder="搜索昵称、手机号、姓名..."></div>
+                            <div class="toolbar-right"><button class="btn btn-secondary" id="btnRefreshUsers">🔄 刷新</button></div>
+                        </div>
+                        <table id="usersTable">
+                            <thead>
+                                <tr><th>用户ID</th><th>昵称</th><th>手机号</th><th>实名</th><th>性别</th><th>年龄</th><th>注册时间</th><th>测评次数</th><th>操作</th></tr>
+                            </thead>
+                            <tbody id="usersTableBody"><tr><td colspan="9" class="empty-state">加载中...</td></tr></tbody>
+                        </table>
+                        <div class="pagination">
+                            <div class="pagination-info" id="usersPaginationInfo">共 0 条记录</div>
+                            <div class="pagination-controls" id="usersPagination"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 意见反馈页面 -->
+                <div class="page" id="page-feedbacks">
+                    <div class="table-section">
+                        <div class="toolbar">
+                            <div class="toolbar-left">
+                                <input type="text" class="search-input" id="feedbacksSearch" placeholder="搜索反馈内容...">
+                                <select class="filter-select" id="feedbacksType">
+                                    <option value="">全部类型</option>
+                                    <option value="suggestion">建议</option>
+                                    <option value="bug">Bug反馈</option>
+                                    <option value="other">其他</option>
+                                </select>
+                            </div>
+                            <div class="toolbar-right">
+                                <button class="btn btn-secondary" id="btnRefreshFeedbacks">🔄 刷新</button>
+                                <button class="btn btn-success" id="btnExportFeedbacks">⬇️ 导出Excel</button>
+                            </div>
+                        </div>
+                        <table id="feedbacksTable">
+                            <thead>
+                                <tr><th>ID</th><th>用户</th><th>类型</th><th>反馈内容</th><th>联系方式</th><th>提交时间</th><th>操作</th></tr>
+                            </thead>
+                            <tbody id="feedbacksTableBody"><tr><td colspan="7" class="empty-state">加载中...</td></tr></tbody>
+                        </table>
+                        <div class="pagination">
+                            <div class="pagination-info" id="feedbacksPaginationInfo">共 0 条记录</div>
+                            <div class="pagination-controls" id="feedbacksPagination"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 个人设置页面 -->
+                <div class="page" id="page-settings">
+                    <div class="table-section">
+                        <h3 class="chart-title">修改密码</h3>
+                        <div style="max-width:480px; margin-top:24px;">
+                            <div class="form-row"><label>当前密码</label><input type="password" id="currentPassword" placeholder="请输入当前密码"></div>
+                            <div class="form-row"><label>新密码</label><input type="password" id="newPassword" placeholder="请输入新密码（至少6位）"></div>
+                            <div class="form-row"><label>确认新密码</label><input type="password" id="confirmPassword" placeholder="请再次输入新密码"></div>
+                            <button class="btn btn-info" id="btnChangePassword">更新密码</button>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- 记录详情模态框 -->
+    <div class="modal-overlay" id="recordDetailModal">
+        <div class="modal" style="max-width:1000px;">
+            <div class="modal-header">
+                <h3 class="modal-title">📋 测评记录详情</h3>
+                <button class="modal-close" onclick="closeModal('recordDetailModal')">✕</button>
+            </div>
+            <div class="modal-body" id="recordDetailContent"><div class="loading-container"><div class="spinner"></div></div></div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('recordDetailModal')">关闭</button>
+                <button class="btn btn-success" id="btnExportSingle">⬇️ 导出此记录</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 用户记录模态框 -->
+    <div class="modal-overlay" id="userRecordsModal">
+        <div class="modal" style="max-width:900px;">
+            <div class="modal-header">
+                <h3 class="modal-title">👤 用户测评记录</h3>
+                <button class="modal-close" onclick="closeModal('userRecordsModal')">✕</button>
+            </div>
+            <div class="modal-body" id="userRecordsContent"><div class="loading-container"><div class="spinner"></div></div></div>
+            <div class="modal-footer"><button class="btn btn-secondary" onclick="closeModal('userRecordsModal')">关闭</button></div>
+        </div>
+    </div>
+
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script>
+        // ============ 常量与配置 ============
+        const API_BASE = 'http://localhost:5002/api';
+        let ADMIN_TOKEN = sessionStorage.getItem('admin_token') || null;
+        let CURRENT_RECORD_ID = null;
+
+        // 分页状态
+        const pageState = {
+            records: { page: 1, perPage: 15, total: 0, search: '', userType: '', constitution: '', selectedIds: [] },
+            users: { page: 1, perPage: 15, total: 0, search: '' },
+            feedbacks: { page: 1, perPage: 15, total: 0, search: '', type: '' }
+        };
+
+        // 图表实例
+        let constitutionChart = null;
+        let personalityChart = null;
+        let trendChart = null;
+        let departmentChart = null;
+
+        // ============ 工具函数 ============
+        function authHeaders() {
+            return { 'Authorization': `Bearer ${ADMIN_TOKEN}`, 'Content-Type': 'application/json' };
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.3s';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        function formatDate(dateStr) {
+            if (!dateStr) return '-';
+            return String(dateStr).replace('T', ' ').split('.')[0];
+        }
+
+        function constitutionTag(constitution) {
+            if (!constitution) return '<span class="tag tag-gray">未检测</span>';
+            const colorMap = {
+                '平和质': 'green', '气虚质': 'yellow', '阳虚质': 'blue',
+                '阴虚质': 'purple', '痰湿质': 'yellow', '湿热质': 'red',
+                '血瘀质': 'red', '气郁质': 'purple', '特禀质': 'gray'
+            };
+            return `<span class="tag tag-${colorMap[constitution] || 'gray'}">${constitution}</span>`;
+        }
+
+        function personalityTag(personality) {
+            if (!personality) return '<span class="tag tag-gray">未检测</span>';
+            const colorMap = {
+                '太阳': 'red', '少阳': 'yellow', '阴阳平和': 'green',
+                '少阴': 'purple', '太阴': 'blue', '掩饰': 'gray'
+            };
+            return `<span class="tag tag-${colorMap[personality] || 'purple'}">${personality}</span>`;
+        }
+
+        function userTypeTag(type) {
+            if (type === 'patient') return '<span class="tag tag-red">住院患者</span>';
+            return '<span class="tag tag-blue">普通用户</span>';
+        }
+
+        function feedbackTypeTag(type) {
+            const map = { suggestion: ['建议', 'tag-blue'], bug: ['Bug', 'tag-red'], other: ['其他', 'tag-gray'] };
+            const [label, cls] = map[type] || [type || '其他', 'tag-gray'];
+            return `<span class="tag ${cls}">${label}</span>`;
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.remove('active');
+        }
+
+        function escapeHtml(str) {
+            if (str === null || str === undefined) return '';
+            return String(str).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+        }
+
+        // ============ 登录 ============
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            try {
+                const res = await fetch(`${API_BASE}/admin/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password })
+                });
+                const data = await res.json();
+                if (data.status === 'success') {
+                    ADMIN_TOKEN = data.token;
+                    sessionStorage.setItem('admin_token', ADMIN_TOKEN);
+                    document.getElementById('loginPage').style.display = 'none';
+                    document.getElementById('adminLayout').classList.add('active');
+                    loadDashboard();
+                    showToast('登录成功', 'success');
+                } else {
+                    showToast(data.message || '登录失败', 'error');
+                }
+            } catch (err) {
+                showToast('网络连接失败，请检查服务是否启动', 'error');
+            }
+        });
+
+        document.getElementById('logoutBtn').addEventListener('click', () => {
+            if (confirm('确定退出登录吗？')) {
+                sessionStorage.removeItem('admin_token');
+                ADMIN_TOKEN = null;
+                location.reload();
+            }
+        });
+
+        // ============ 页面导航 ============
+        document.querySelectorAll('.nav-item').forEach(item => {
+            item.addEventListener('click', () => navigateTo(item.dataset.page));
+        });
+
+        function navigateTo(page) {
+            document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+            document.querySelector(`.nav-item[data-page="${page}"]`).classList.add('active');
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.getElementById(`page-${page}`).classList.add('active');
+            const titles = { dashboard: '仪表盘', records: '测评记录', users: '用户管理', feedbacks: '意见反馈', settings: '个人设置' };
+            document.getElementById('pageTitle').textContent = titles[page] || '管理后台';
+            if (page === 'dashboard') loadDashboard();
+            else if (page === 'records') loadRecords();
+            else if (page === 'users') loadUsers();
+            else if (page === 'feedbacks') loadFeedbacks();
+        }
+
+        function navigateToRecordsWithFilter(userType) {
+            pageState.records.userType = userType;
+            pageState.records.page = 1;
+            navigateTo('records');
+            if (userType === 'normal') {
+                document.getElementById('recordsUserType').value = 'normal';
+            } else if (userType === 'patient') {
+                document.getElementById('recordsUserType').value = 'patient';
+            }
+        }
+
+        function goBack() {
+            // 使用浏览器历史记录返回
+            if (window.history.length > 1) {
+                window.history.back();
+            } else {
+                // 如果没有历史记录，跳转到首页
+                navigateTo('dashboard');
+            }
+        }
+
+        // ============ 仪表盘 ============
+        async function loadDashboard() {
+            try {
+                const res = await fetch(`${API_BASE}/admin/statistics`, { headers: authHeaders() });
+                const data = await res.json();
+                if (data.status !== 'success') throw new Error(data.message || '加载失败');
+                const d = data.data;
+                document.getElementById('totalUsers').textContent = d.total_users || 0;
+                document.getElementById('totalRecords').textContent = d.total_records || 0;
+                document.getElementById('normalRecords').textContent = d.normal_user_records || 0;
+                document.getElementById('patientRecords').textContent = d.patient_user_records || 0;
+                document.getElementById('totalFeedbacks').textContent = d.total_feedbacks || 0;
+                renderConstitutionChart(d.constitution_distribution || {});
+                renderPersonalityChart(d.personality_distribution || {});
+                renderTrendChart(d.daily_stats || []);
+                renderDepartmentChart(d.department_stats || {});
+                loadRecentRecords();
+            } catch (err) {
+                console.error(err);
+                showToast('加载数据失败', 'error');
+            }
+        }
+
+        function renderConstitutionChart(distribution) {
+            if (constitutionChart) constitutionChart.destroy();
+            const labels = Object.keys(distribution).length > 0 ? Object.keys(distribution) : ['暂无数据'];
+            const values = Object.keys(distribution).length > 0 ? Object.values(distribution) : [0];
+            const colors = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899', '#06b6d4', '#84cc16', '#64748b'];
+            constitutionChart = new Chart(document.getElementById('constitutionChart'), {
+                type: 'doughnut',
+                data: { labels, datasets: [{ data: values, backgroundColor: colors.slice(0, labels.length), borderWidth: 2, borderColor: '#fff' }] },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { padding: 15, font: { size: 12 } } } } }
+            });
+        }
+
+        function renderPersonalityChart(distribution) {
+            if (personalityChart) personalityChart.destroy();
+            const labels = Object.keys(distribution).length > 0 ? Object.keys(distribution) : ['暂无数据'];
+            const values = Object.keys(distribution).length > 0 ? Object.values(distribution) : [0];
+            const colors = ['#f59e0b', '#3b82f6', '#10b981', '#8b5cf6', '#ef4444', '#64748b'];
+            personalityChart = new Chart(document.getElementById('personalityChart'), {
+                type: 'bar',
+                data: { labels, datasets: [{ label: '人数', data: values, backgroundColor: colors.slice(0, labels.length), borderRadius: 6 }] },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+            });
+        }
+
+        function renderTrendChart(dailyStats) {
+            if (trendChart) trendChart.destroy();
+            let labels = [], values = [];
+            if (Array.isArray(dailyStats) && dailyStats.length > 0) {
+                labels = dailyStats.map(i => i.date || i.day || '');
+                values = dailyStats.map(i => i.count || i.total || 0);
+            } else {
+                labels = ['暂无数据'];
+                values = [0];
+            }
+            trendChart = new Chart(document.getElementById('trendChart'), {
+                type: 'line',
+                data: { labels, datasets: [{ label: '测评数', data: values, borderColor: '#3b82f6', backgroundColor: 'rgba(59,130,246,0.1)', tension: 0.4, fill: true, pointRadius: 4 }] },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+            });
+        }
+
+        function renderDepartmentChart(departmentStats) {
+            if (departmentChart) departmentChart.destroy();
+            const labels = Object.keys(departmentStats).length > 0 ? Object.keys(departmentStats) : ['暂无数据'];
+            const values = Object.keys(departmentStats).length > 0 ? Object.values(departmentStats) : [0];
+            const colors = ['#10b981', '#f59e0b', '#3b82f6', '#8b5cf6', '#ef4444', '#ec4899', '#06b6d4', '#84cc16', '#64748b'];
+            departmentChart = new Chart(document.getElementById('departmentChart'), {
+                type: 'bar',
+                data: { labels, datasets: [{ label: '测评数', data: values, backgroundColor: colors.slice(0, labels.length), borderRadius: 6 }] },
+                options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true, ticks: { precision: 0 } } } }
+            });
+        }
+
+        async function loadRecentRecords() {
+            try {
+                const res = await fetch(`${API_BASE}/admin/records/search?page=1&per_page=5`, { headers: authHeaders() });
+                const data = await res.json();
+                const tbody = document.getElementById('recentRecordsBody');
+                if (data.status !== 'success' || !data.data || !data.data.records || data.data.records.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="7" class="empty-state">暂无记录</td></tr>';
+                    return;
+                }
+                tbody.innerHTML = data.data.records.map(r => `
+                    <tr>
+                        <td>${r.id}</td>
+                        <td>${escapeHtml(r.username || r.patient_name || '-')}</td>
+                        <td>${escapeHtml(r.phone || r.patient_id || '-')}</td>
+                        <td>${formatDate(r.date)}</td>
+                        <td>${r.main_fivestate ? personalityTag(r.main_fivestate) : constitutionTag(r.main_constitution)}</td>
+                        <td>${userTypeTag(r.user_type)}</td>
+                        <td><button class="btn btn-sm btn-info" onclick="viewRecordDetail(${r.id})">详情</button></td>
+                    </tr>
+                `).join('');
+            } catch (err) {
+                document.getElementById('recentRecordsBody').innerHTML = '<tr><td colspan="7" class="empty-state">加载失败</td></tr>';
+            }
+        }
+
+        // ============ 测评记录管理 ============
+        async function loadRecords() {
+            const ps = pageState.records;
+            const url = `${API_BASE}/admin/records/search?page=${ps.page}&per_page=${ps.perPage}&search=${encodeURIComponent(ps.search)}&user_type=${encodeURIComponent(ps.userType)}&constitution=${encodeURIComponent(ps.constitution)}`;
+            try {
+                const res = await fetch(url, { headers: authHeaders() });
+                const data = await res.json();
+                if (data.status !== 'success') throw new Error('加载失败');
+                ps.total = data.data.total || 0;
+                const records = data.data.records || [];
+                const tbody = document.getElementById('recordsTableBody');
+                if (records.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="11" class="empty-state"><div class="empty-state-icon">📭</div>暂无测评记录</td></tr>';
+                } else {
+                    tbody.innerHTML = records.map(r => {
+                        const completionRate = r.total_questions > 0 ? Math.round((r.answered_questions / r.total_questions) * 100) : 0;
+                        const deptWard = [r.department, r.ward].filter(Boolean).join(' / ') || '-';
+                        return `
+                        <tr>
+                            <td><input type="checkbox" class="record-checkbox" value="${r.id}" ${ps.selectedIds.includes(r.id) ? 'checked' : ''}></td>
+                            <td>${r.id}</td>
+                            <td>${escapeHtml(r.username || r.patient_name || '-')}</td>
+                            <td>${escapeHtml(r.phone || r.patient_id || '-')}</td>
+                            <td>${formatDate(r.date)}</td>
+                            <td>${r.main_fivestate ? personalityTag(r.main_fivestate) : constitutionTag(r.main_constitution)}</td>
+                            <td>${userTypeTag(r.user_type)}</td>
+                            <td>${escapeHtml(r.patient_name || '-')}</td>
+                            <td>${escapeHtml(deptWard)}</td>
+                            <td>${completionRate}%</td>
+                            <td>
+                                <button class="btn btn-sm btn-info" onclick="viewRecordDetail(${r.id})">详情</button>
+                                <button class="btn btn-sm btn-danger" onclick="deleteRecord(${r.id})">删除</button>
+                            </td>
+                        </tr>`;
+                    }).join('');
+                }
+                document.getElementById('recordsPaginationInfo').textContent = `共 ${ps.total} 条记录，第 ${ps.page} / ${Math.max(1, Math.ceil(ps.total / ps.perPage))} 页`;
+                renderPagination('recordsPagination', ps.page, ps.total, ps.perPage, (p) => { ps.page = p; loadRecords(); });
+                updateBatchDeleteButton();
+                bindRecordCheckboxEvents();
+            } catch (err) {
+                console.error(err);
+                document.getElementById('recordsTableBody').innerHTML = '<tr><td colspan="11" class="empty-state">加载失败，请重试</td></tr>';
+            }
+        }
+
+        function bindRecordCheckboxEvents() {
+            document.querySelectorAll('.record-checkbox').forEach(cb => {
+                cb.addEventListener('change', (e) => {
+                    const id = parseInt(e.target.value);
+                    if (e.target.checked) {
+                        if (!pageState.records.selectedIds.includes(id)) pageState.records.selectedIds.push(id);
+                    } else {
+                        pageState.records.selectedIds = pageState.records.selectedIds.filter(x => x !== id);
+                    }
+                    updateBatchDeleteButton();
+                    const allCbs = document.querySelectorAll('.record-checkbox');
+                    const checkedCbs = document.querySelectorAll('.record-checkbox:checked');
+                    document.getElementById('selectAllRecords').checked = allCbs.length > 0 && allCbs.length === checkedCbs.length;
+                });
+            });
+        }
+
+        function updateBatchDeleteButton() {
+            const btn = document.getElementById('btnBatchDelete');
+            const cnt = pageState.records.selectedIds.length;
+            document.getElementById('selectedCount').textContent = cnt;
+            btn.style.display = cnt > 0 ? 'inline-flex' : 'none';
+        }
+
+        document.getElementById('selectAllRecords').addEventListener('change', (e) => {
+            const checked = e.target.checked;
+            document.querySelectorAll('.record-checkbox').forEach(cb => {
+                const id = parseInt(cb.value);
+                cb.checked = checked;
+                if (checked) {
+                    if (!pageState.records.selectedIds.includes(id)) pageState.records.selectedIds.push(id);
+                } else {
+                    pageState.records.selectedIds = pageState.records.selectedIds.filter(x => x !== id);
+                }
+            });
+            updateBatchDeleteButton();
+        });
+
+        document.getElementById('btnBatchDelete').addEventListener('click', async () => {
+            const ids = pageState.records.selectedIds;
+            if (ids.length === 0) return;
+            if (!confirm(`确定删除选中的 ${ids.length} 条记录吗？此操作不可恢复！`)) return;
+            try {
+                const res = await fetch(`${API_BASE}/admin/records/batch-delete`, {
+                    method: 'POST',
+                    headers: authHeaders(),
+                    body: JSON.stringify({ record_ids: ids })
+                });
+                const data = await res.json();
+                if (data.status === 'success') {
+                    showToast(`成功删除 ${ids.length} 条记录`, 'success');
+                    pageState.records.selectedIds = [];
+                    loadRecords();
+                } else {
+                    showToast(data.message || '删除失败', 'error');
+                }
+            } catch (err) {
+                showToast('删除失败', 'error');
+            }
+        });
+
+        document.getElementById('btnRefreshRecords').addEventListener('click', loadRecords);
+        document.getElementById('btnExportRecords').addEventListener('click', () => {
+            window.open(`${API_BASE}/admin/records/export?token=${encodeURIComponent(ADMIN_TOKEN)}`, '_blank');
+        });
+
+        // 搜索和筛选（防抖）
+        let recordsSearchTimer = null;
+        document.getElementById('recordsSearch').addEventListener('input', (e) => {
+            clearTimeout(recordsSearchTimer);
+            recordsSearchTimer = setTimeout(() => {
+                pageState.records.search = e.target.value;
+                pageState.records.page = 1;
+                loadRecords();
+            }, 500);
+        });
+        document.getElementById('recordsUserType').addEventListener('change', (e) => {
+            pageState.records.userType = e.target.value;
+            pageState.records.page = 1;
+            loadRecords();
+        });
+        document.getElementById('recordsConstitution').addEventListener('change', (e) => {
+            pageState.records.constitution = e.target.value;
+            pageState.records.page = 1;
+            loadRecords();
+        });
+
+        async function viewRecordDetail(id) {
+            CURRENT_RECORD_ID = id;
+            document.getElementById('recordDetailModal').classList.add('active');
+            document.getElementById('recordDetailContent').innerHTML = '<div class="loading-container"><div class="spinner"></div></div>';
+            try {
+                const res = await fetch(`${API_BASE}/admin/record/${id}`, { headers: authHeaders() });
+                const data = await res.json();
+                if (data.status !== 'success') throw new Error('加载失败');
+                const r = data.data;
+                const rawScores = r.raw_scores || {};
+                const fiveScores = r.fivestate_scores || {};
+                const completionRate = r.total_questions > 0 ? Math.round((r.answered_questions / r.total_questions) * 100) : 0;
+                const deptWard = [r.department, r.ward].filter(Boolean).join(' / ') || '-';
+
+                const rawScoreColors = ['', 'gold', '', '', '', '', '', '', ''];
+                let rawScoreHtml = '';
+                const rawKeys = Object.keys(rawScores);
+                if (rawKeys.length > 0) {
+                    rawScoreHtml = rawKeys.map((k, idx) => {
+                        const colorClass = idx === 0 ? 'gold' : (idx % 4 === 0 ? 'purple' : idx % 3 === 0 ? 'red' : idx % 2 === 0 ? 'green' : '');
+                        return `<div class="score-card ${colorClass}"><div class="score-name">${escapeHtml(k)}</div><div class="score-num">${rawScores[k]}</div></div>`;
+                    }).join('');
+                } else {
+                    rawScoreHtml = '<div class="empty-state">无原始分数数据</div>';
+                }
+
+                let fiveScoreHtml = '';
+                const fiveKeys = Object.keys(fiveScores);
+                if (fiveKeys.length > 0) {
+                    fiveScoreHtml = fiveKeys.map((k, idx) => {
+                        const colorClass = idx % 4 === 0 ? 'purple' : idx % 3 === 0 ? 'red' : idx % 2 === 0 ? 'green' : '';
+                        return `<div class="score-card ${colorClass}"><div class="score-name">${escapeHtml(k)}</div><div class="score-num">${fiveScores[k]}</div></div>`;
+                    }).join('');
+                } else {
+                    fiveScoreHtml = '<div class="empty-state">无五态人格分数数据</div>';
+                }
+
+                let answersHtml = '';
+                if (Array.isArray(r.selected_options) && r.selected_options.length > 0) {
+                    answersHtml = r.selected_options.map((opt, idx) =>
+                        `<div class="answer-row">
+                            <span>第 ${idx + 1} 题：${escapeHtml(typeof opt === 'object' ? (opt.text || opt.option || JSON.stringify(opt)) : opt)}</span>
+                            <span class="answer-result">已作答</span>
+                        </div>`
+                    ).join('');
+                } else {
+                    answersHtml = '<div class="empty-state">无答题记录</div>';
+                }
+
+                document.getElementById('recordDetailContent').innerHTML = `
+                    <div class="section-title">基本信息</div>
+                    <div class="detail-grid">
+                        <div class="detail-item"><div class="detail-label">记录ID</div><div class="detail-value">${r.id}</div></div>
+                        <div class="detail-item"><div class="detail-label">测评时间</div><div class="detail-value">${formatDate(r.date)}</div></div>
+                        <div class="detail-item"><div class="detail-label">用户类型</div><div class="detail-value">${userTypeTag(r.user_type)}</div></div>
+                        <div class="detail-item"><div class="detail-label">用户ID</div><div class="detail-value">${r.user_id || '-'}</div></div>
+                        <div class="detail-item"><div class="detail-label">用户名</div><div class="detail-value">${escapeHtml(r.username || '-')}</div></div>
+                        <div class="detail-item"><div class="detail-label">手机号</div><div class="detail-value">${escapeHtml(r.phone || r.patient_id || '-')}</div></div>
+                        <div class="detail-item"><div class="detail-label">患者姓名</div><div class="detail-value">${escapeHtml(r.patient_name || '-')}</div></div>
+                        <div class="detail-item"><div class="detail-label">科室/病区</div><div class="detail-value">${escapeHtml(deptWard)}</div></div>
+                        <div class="detail-item"><div class="detail-label">完成率</div><div class="detail-value">${completionRate}% (${r.answered_questions || 0}/${r.total_questions || 0})</div></div>
+                        ${r.main_constitution ? `<div class="detail-item"><div class="detail-label">主要体质/人格</div><div class="detail-value">${constitutionTag(r.main_constitution)}</div></div>` : ''}
+                        ${r.main_fivestate ? `<div class="detail-item"><div class="detail-label">主要体质/人格</div><div class="detail-value">${personalityTag(r.main_fivestate)}</div></div>` : ''}
+                    </div>
+                    ${rawKeys.length > 0 ? `<div class="section-title">体质原始分数</div><div class="scores-display">${rawScoreHtml}</div>` : ''}
+                    ${fiveKeys.length > 0 ? `<div class="section-title">五态人格分数</div><div class="scores-display">${fiveScoreHtml}</div>` : ''}
+                    <div class="section-title">答题详情</div>
+                    <div class="answers-section">${answersHtml}</div>
+                `;
+            } catch (err) {
+                document.getElementById('recordDetailContent').innerHTML = '<div class="empty-state">加载详情失败</div>';
+            }
+        }
+
+        document.getElementById('btnExportSingle').addEventListener('click', async () => {
+            if (CURRENT_RECORD_ID) {
+                try {
+                    const response = await fetch(`${API_BASE}/admin/record/${CURRENT_RECORD_ID}/export`, {
+                        method: 'GET',
+                        headers: authHeaders()
+                    });
+                    if (!response.ok) throw new Error('导出失败');
+                    
+                    const blob = await response.blob();
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `测评记录_${CURRENT_RECORD_ID}_${new Date().toISOString().slice(0, 10)}.xlsx`;
+                    document.body.appendChild(a);
+                    a.click();
+                    window.URL.revokeObjectURL(url);
+                    document.body.removeChild(a);
+                    showToast('导出成功', 'success');
+                } catch (err) {
+                    showToast('导出失败', 'error');
+                }
+            }
+        });
+
+        async function deleteRecord(id) {
+            if (!confirm(`确定删除记录 #${id} 吗？此操作不可恢复！`)) return;
+            try {
+                const res = await fetch(`${API_BASE}/admin/record/${id}`, { method: 'DELETE', headers: authHeaders() });
+                const data = await res.json();
+                if (data.status === 'success') {
+                    showToast('删除成功', 'success');
+                    pageState.records.selectedIds = pageState.records.selectedIds.filter(x => x !== id);
+                    loadRecords();
+                } else {
+                    showToast(data.message || '删除失败', 'error');
+                }
+            } catch (err) {
+                showToast('删除失败', 'error');
+            }
+        }
+
+        // ============ 分页渲染 ============
+        function renderPagination(containerId, currentPage, total, perPage, onPageChange) {
+            const container = document.getElementById(containerId);
+            const totalPages = Math.max(1, Math.ceil(total / perPage));
+            let html = '';
+            html += `<button class="page-btn" ${currentPage === 1 ? 'disabled' : ''} onclick="window.__page_${containerId}(${currentPage - 1})">上一页</button>`;
+            const maxVisible = 7;
+            let startPage = Math.max(1, currentPage - Math.floor(maxVisible / 2));
+            let endPage = Math.min(totalPages, startPage + maxVisible - 1);
+            if (endPage - startPage + 1 < maxVisible) {
+                startPage = Math.max(1, endPage - maxVisible + 1);
+            }
+            if (startPage > 1) {
+                html += `<button class="page-btn" onclick="window.__page_${containerId}(1)">1</button>`;
+                if (startPage > 2) html += `<span style="padding:6px 4px;color:#94a3b8;">...</span>`;
+            }
+            for (let i = startPage; i <= endPage; i++) {
+                html += `<button class="page-btn ${i === currentPage ? 'active' : ''}" onclick="window.__page_${containerId}(${i})">${i}</button>`;
+            }
+            if (endPage < totalPages) {
+                if (endPage < totalPages - 1) html += `<span style="padding:6px 4px;color:#94a3b8;">...</span>`;
+                html += `<button class="page-btn" onclick="window.__page_${containerId}(${totalPages})">${totalPages}</button>`;
+            }
+            html += `<button class="page-btn" ${currentPage === totalPages ? 'disabled' : ''} onclick="window.__page_${containerId}(${currentPage + 1})">下一页</button>`;
+            container.innerHTML = html;
+            window[`__page_${containerId}`] = onPageChange;
+        }
+
+        // ============ 用户管理 ============
+        async function loadUsers() {
+            const ps = pageState.users;
+            const url = `${API_BASE}/admin/users/search?page=${ps.page}&per_page=${ps.perPage}&search=${encodeURIComponent(ps.search)}`;
+            try {
+                const res = await fetch(url, { headers: authHeaders() });
+                const data = await res.json();
+                if (data.status !== 'success') throw new Error('加载失败');
+                ps.total = data.data.total || 0;
+                const users = data.data.users || [];
+                const tbody = document.getElementById('usersTableBody');
+                if (users.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="9" class="empty-state"><div class="empty-state-icon">👥</div>暂无用户</td></tr>';
+                } else {
+                    tbody.innerHTML = users.map(u => `
+                        <tr>
+                            <td>${u.id}</td>
+                            <td>${escapeHtml(u.nickname || '-')}</td>
+                            <td>${escapeHtml(u.phone || '-')}</td>
+                            <td>${escapeHtml(u.real_name || '-')}</td>
+                            <td>${escapeHtml(u.gender || '-')}</td>
+                            <td>${u.age || '-'}</td>
+                            <td>${formatDate(u.created_at)}</td>
+                            <td>${u.record_count || 0}</td>
+                            <td>
+                                <button class="btn btn-sm btn-info" onclick="viewUserRecords(${u.id})">查看记录</button>
+                                <button class="btn btn-sm btn-danger" onclick="deleteUser(${u.id})">删除</button>
+                            </td>
+                        </tr>`).join('');
+                }
+                document.getElementById('usersPaginationInfo').textContent = `共 ${ps.total} 条记录，第 ${ps.page} / ${Math.max(1, Math.ceil(ps.total / ps.perPage))} 页`;
+                renderPagination('usersPagination', ps.page, ps.total, ps.perPage, (p) => { ps.page = p; loadUsers(); });
+            } catch (err) {
+                document.getElementById('usersTableBody').innerHTML = '<tr><td colspan="9" class="empty-state">加载失败，请重试</td></tr>';
+            }
+        }
+
+        document.getElementById('btnRefreshUsers').addEventListener('click', loadUsers);
+        let usersSearchTimer = null;
+        document.getElementById('usersSearch').addEventListener('input', (e) => {
+            clearTimeout(usersSearchTimer);
+            usersSearchTimer = setTimeout(() => {
+                pageState.users.search = e.target.value;
+                pageState.users.page = 1;
+                loadUsers();
+            }, 500);
+        });
+
+        async function viewUserRecords(userId) {
+            document.getElementById('userRecordsModal').classList.add('active');
+            document.getElementById('userRecordsContent').innerHTML = '<div class="loading-container"><div class="spinner"></div></div>';
+            try {
+                const res = await fetch(`${API_BASE}/admin/user/${userId}`, { headers: authHeaders() });
+                const data = await res.json();
+                if (data.status !== 'success') throw new Error('加载失败');
+                const u = data.data;
+                const records = u.records || [];
+                let recordsHtml = '';
+                if (records.length === 0) {
+                    recordsHtml = '<div class="empty-state">该用户暂无测评记录</div>';
+                } else {
+                    recordsHtml = records.map(r => `
+                        <div style="padding:12px 16px;border:1px solid #e2e8f0;border-radius:8px;margin-bottom:10px;">
+                            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+                                <div>
+                                    <div style="font-weight:600;">#${r.id} — ${formatDate(r.date)}</div>
+                                    <div style="font-size:13px;color:#64748b;margin-top:4px;">
+                                        主要体质/人格：${r.main_fivestate ? personalityTag(r.main_fivestate) : constitutionTag(r.main_constitution)} | 完成率：${r.total_questions > 0 ? Math.round((r.answered_questions / r.total_questions) * 100) : 0}%
+                                    </div>
+                                </div>
+                                <button class="btn btn-sm btn-info" onclick="closeModal('userRecordsModal');viewRecordDetail(${r.id})">查看详情</button>
+                            </div>
+                        </div>`).join('');
+                }
+                document.getElementById('userRecordsContent').innerHTML = `
+                    <div class="user-detail-header">
+                        <div class="user-detail-avatar">${escapeHtml((u.nickname || u.real_name || 'U').charAt(0))}</div>
+                        <div>
+                            <div class="user-detail-name">${escapeHtml(u.nickname || u.real_name || '用户')} <span class="badge">ID: ${u.id}</span></div>
+                            <div class="user-detail-meta">${escapeHtml(u.phone || '-')} · ${escapeHtml(u.gender || '')} · ${u.age || '-'}岁 · 注册于 ${formatDate(u.created_at)}</div>
+                            <div class="user-detail-meta">实名：${escapeHtml(u.real_name || '-')} · 测评次数：${u.record_count || 0}</div>
+                        </div>
+                    </div>
+                    <div class="section-title">测评记录列表 (${records.length})</div>
+                    ${recordsHtml}
+                `;
+            } catch (err) {
+                document.getElementById('userRecordsContent').innerHTML = '<div class="empty-state">加载失败</div>';
+            }
+        }
+
+        async function deleteUser(id) {
+            if (!confirm(`确定删除用户 #${id} 吗？该用户的所有测评记录也会被删除！`)) return;
+            try {
+                const res = await fetch(`${API_BASE}/admin/user/${id}`, { method: 'DELETE', headers: authHeaders() });
+                const data = await res.json();
+                if (data.status === 'success') {
+                    showToast('删除成功', 'success');
+                    loadUsers();
+                } else {
+                    showToast(data.message || '删除失败', 'error');
+                }
+            } catch (err) {
+                showToast('删除失败', 'error');
+            }
+        }
+
+        // ============ 反馈管理 ============
+        async function loadFeedbacks() {
+            const ps = pageState.feedbacks;
+            const url = `${API_BASE}/admin/feedbacks?page=${ps.page}&per_page=${ps.perPage}&search=${encodeURIComponent(ps.search)}&type=${encodeURIComponent(ps.type)}`;
+            try {
+                const res = await fetch(url, { headers: authHeaders() });
+                const data = await res.json();
+                if (data.status !== 'success') throw new Error('加载失败');
+                ps.total = data.data.total || 0;
+                const feedbacks = data.data.feedbacks || [];
+                const tbody = document.getElementById('feedbacksTableBody');
+                if (feedbacks.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="7" class="empty-state"><div class="empty-state-icon">💬</div>暂无反馈</td></tr>';
+                } else {
+                    tbody.innerHTML = feedbacks.map(f => `
+                        <tr>
+                            <td>${f.id}</td>
+                            <td>${escapeHtml(f.username || '-')}</td>
+                            <td>${feedbackTypeTag(f.type)}</td>
+                            <td style="max-width:350px;">${escapeHtml(f.content || '-')}</td>
+                            <td>${escapeHtml(f.contact || '-')}</td>
+                            <td>${formatDate(f.created_at)}</td>
+                            <td><button class="btn btn-sm btn-danger" onclick="deleteFeedback(${f.id})">删除</button></td>
+                        </tr>`).join('');
+                }
+                document.getElementById('feedbacksPaginationInfo').textContent = `共 ${ps.total} 条记录，第 ${ps.page} / ${Math.max(1, Math.ceil(ps.total / ps.perPage))} 页`;
+                renderPagination('feedbacksPagination', ps.page, ps.total, ps.perPage, (p) => { ps.page = p; loadFeedbacks(); });
+            } catch (err) {
+                document.getElementById('feedbacksTableBody').innerHTML = '<tr><td colspan="7" class="empty-state">加载失败，请重试</td></tr>';
+            }
+        }
+
+        document.getElementById('btnRefreshFeedbacks').addEventListener('click', loadFeedbacks);
+        document.getElementById('btnExportFeedbacks').addEventListener('click', () => {
+            window.open(`${API_BASE}/admin/feedbacks/export?token=${encodeURIComponent(ADMIN_TOKEN)}`, '_blank');
+        });
+
+        let feedbacksSearchTimer = null;
+        document.getElementById('feedbacksSearch').addEventListener('input', (e) => {
+            clearTimeout(feedbacksSearchTimer);
+            feedbacksSearchTimer = setTimeout(() => {
+                pageState.feedbacks.search = e.target.value;
+                pageState.feedbacks.page = 1;
+                loadFeedbacks();
+            }, 500);
+        });
+        document.getElementById('feedbacksType').addEventListener('change', (e) => {
+            pageState.feedbacks.type = e.target.value;
+            pageState.feedbacks.page = 1;
+            loadFeedbacks();
+        });
+
+        async function deleteFeedback(id) {
+            if (!confirm(`确定删除反馈 #${id} 吗？`)) return;
+            try {
+                const res = await fetch(`${API_BASE}/admin/feedback/${id}`, { method: 'DELETE', headers: authHeaders() });
+                const data = await res.json();
+                if (data.status === 'success') {
+                    showToast('删除成功', 'success');
+                    loadFeedbacks();
+                } else {
+                    showToast(data.message || '删除失败', 'error');
+                }
+            } catch (err) {
+                showToast('删除失败', 'error');
+            }
+        }
+
+        // ============ 修改密码 ============
+        document.getElementById('btnChangePassword').addEventListener('click', async () => {
+            const oldPwd = document.getElementById('currentPassword').value;
+            const newPwd = document.getElementById('newPassword').value;
+            const confirmPwd = document.getElementById('confirmPassword').value;
+            if (!oldPwd || !newPwd || !confirmPwd) { showToast('请填写完整信息', 'warning'); return; }
+            if (newPwd.length < 6) { showToast('新密码至少6位', 'warning'); return; }
+            if (newPwd !== confirmPwd) { showToast('两次输入的新密码不一致', 'warning'); return; }
+            try {
+                const res = await fetch(`${API_BASE}/admin/change-password`, {
+                    method: 'POST',
+                    headers: authHeaders(),
+                    body: JSON.stringify({ old_password: oldPwd, new_password: newPwd })
+                });
+                const data = await res.json();
+                if (data.status === 'success') {
+                    showToast('密码修改成功', 'success');
+                    document.getElementById('currentPassword').value = '';
+                    document.getElementById('newPassword').value = '';
+                    document.getElementById('confirmPassword').value = '';
+                } else {
+                    showToast(data.message || '修改失败', 'error');
+                }
+            } catch (err) {
+                showToast('修改失败', 'error');
+            }
+        });
+
+        // ============ 启动检查：已登录则自动进入 ============
+        if (ADMIN_TOKEN && sessionStorage.getItem('admin_token')) {
+            document.getElementById('loginPage').style.display = 'none';
+            document.getElementById('adminLayout').classList.add('active');
+            loadDashboard();
+        }
+    </script>
+</body>
+</html>
